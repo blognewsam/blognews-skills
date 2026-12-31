@@ -11,6 +11,12 @@ in a skill is a wrong action on blognews.am.
 The site itself is `blognewsam/blognews` (private, usually cloned beside this one as `../app`): its MCP server is
 `src/lib/mcp/`, its help `src/help/`. This repository holds no code of the site and reads it only in the check below.
 
+The site serves these skills itself, to an AI app that takes skills from a server: it has this repository as a git
+submodule (`src/mcp-skills`) and serves the `skills/` folder at the commit it names. So a change merged here reaches
+the editors two ways: an app with the plugin loads `main`; the site serves it once the app moves its submodule
+(`git submodule update --remote src/mcp-skills` there, a commit, a deploy). The app says which connection gets which
+skill (`SKILL_NEEDS` in its `src/lib/mcp/skills.ts`): a new skill needs its line there, or the site serves it to nobody.
+
 ## Commands
 
 No build step and no dependencies: Markdown, JSON and one Node script (Node 22 or later).
@@ -44,7 +50,7 @@ claude plugin eval . --case 'publish-*' --runs 1 --ablation none --no-publish   
   drafts off the site and reads do not. Every skill opens with its own line of it, because an app may load one skill
   without the others.
 - **A skill folder stands alone:** no link out of its folder, relative paths only, `name` equal to the folder's. The
-  site may serve the same folders itself one day (the MCP Skills extension).
+  site serves each folder by itself (the MCP Skills extension).
 - **The description says when to use the skill, not what it does:** it starts with "Use when", names BlogNews, and
   lists what an editor would ask for. An app that reads a summary of the steps follows the summary and skips the
   skill.
