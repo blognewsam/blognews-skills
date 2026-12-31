@@ -73,5 +73,7 @@ claude plugin eval . --case 'publish-*' --runs 1 --ablation none --no-publish   
 ## Working rules
 
 - Run `node scripts/check.mjs --app ../app` and the eval cases of the skills you changed before calling a change done.
-- `main` is what editors' apps load. It is protected; changes arrive by pull request, and the owner merges.
+- `main` is what editors' apps load. It is protected, for admins too: a change arrives by pull request, rebased onto
+  main (the rule is kept in the `infra` repository). GitHub runs `node scripts/check.mjs` on each one
+  (`.github/workflows/check.yml`); the check against the site's code and the eval cases are yours to run.
 - Commits follow Conventional Commits (`feat(skills): …`, `test(evals): …`, `docs: …`), small and of one thing each.
