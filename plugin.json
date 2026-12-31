@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "blognews",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Teaches an AI app the BlogNews newsroom's work: writing and publishing a post, sharing it, the daily digest, the home page, and keeping tags, authors and ads tidy, through the site's own connection.",
   "author": { "name": "BlogNews.am", "url": "https://www.blognews.am" },
   "homepage": "https://github.com/blognewsam/blognews-skills",
