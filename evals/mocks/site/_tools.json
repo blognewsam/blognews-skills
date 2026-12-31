@@ -1490,7 +1490,7 @@
   {
    "name": "list_share_channels",
    "title": "List the social channels, and where a post went",
-   "description": "The social channels posts are shared to (Telegram, Facebook, Instagram, X), each for one site, with what to know before posting there and whether it is ready. With `post_id`, also where that post was posted already (and its address there), what failed, and whether sharing is planned for when a scheduled post goes on the site. share_post takes the channels' ids.",
+   "description": "The social channels posts are shared to (Telegram, Facebook, Instagram, X), each for one site, with what to know before posting there and whether it is ready. With `post_id`, also where that post was posted already (and its address there), what failed, and whether sharing is planned for when a scheduled post goes on the site, and `banner_preview`: the address in the panel that shows the banner the site draws for the post (a channel with `banner` can post it: share_post's `telegram_banner_text`). share_post takes the channels' ids.",
    "inputSchema": {
     "type": "object",
     "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1544,6 +1544,9 @@
         "problem": {
          "type": "string"
         },
+        "banner": {
+         "type": "boolean"
+        },
         "posted": {
          "type": "boolean"
         },
@@ -1566,6 +1569,7 @@
         "note",
         "ready",
         "problem",
+        "banner",
         "posted",
         "posted_url",
         "last_problem",
@@ -1599,6 +1603,9 @@
          "link": {
           "type": "string"
          },
+         "banner_preview": {
+          "type": "string"
+         },
          "plan": {
           "anyOf": [
            {
@@ -1625,6 +1632,7 @@
          "on_site",
          "scheduled",
          "link",
+         "banner_preview",
          "plan",
          "planned_text"
         ],
@@ -2544,7 +2552,7 @@
   {
    "name": "share_post",
    "title": "Share a post to social channels",
-   "description": "Posts your text about a post to the chosen channels, each with the post's short link (the platform fits the text to its own limit). A post that is on the site is posted now: it is public at once and can't be taken back from here. A scheduled post is planned instead: the text goes out by itself when the post goes on the site (planning again replaces the plan). A channel the post is on already is skipped unless `again` is true. Write the text in the post's language; list_share_channels has the channels and their notes.",
+   "description": "Posts your text about a post to the chosen channels, each with the post's short link (the platform fits the text to its own limit). A post that is on the site is posted now: it is public at once and can't be taken back from here. A scheduled post is planned instead: the text goes out by itself when the post goes on the site (planning again replaces the plan). A channel the post is on already is skipped unless `again` is true. With `telegram_banner_text` the Telegram channels among the chosen ones get the post's banner instead (its picture with the title on it, drawn by the site: list_share_channels gives its `banner_preview`) as a photo with that short text under it, some of its words the link to the post; the other channels get `text`. Write the texts in the post's language; list_share_channels has the channels and their notes.",
    "inputSchema": {
     "type": "object",
     "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2575,6 +2583,12 @@
       "default": false,
       "description": "Post also to channels the post is on already.",
       "type": "boolean"
+     },
+     "telegram_banner_text": {
+      "description": "The short text under the banner on Telegram. Put the words that become the link to the post in [square brackets]; without brackets the whole text is the link. No web address in it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
      }
     },
     "required": [

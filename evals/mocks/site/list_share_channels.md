@@ -1,1 +1,1 @@
-{"channels":[{"id":1,"name":"Facebook Post","platform":"Facebook","site":"arm","handle":"345784302116269","note":"","ready":true,"problem":"","posted":false,"posted_url":"","last_problem":"","planned":false}],"post":null}
+{"channels":[{"id":1,"name":"Facebook Post","platform":"Facebook","site":"arm","handle":"345784302116269","note":"","ready":true,"problem":"","banner":false,"posted":false,"posted_url":"","last_problem":"","planned":false}],"post":null}
