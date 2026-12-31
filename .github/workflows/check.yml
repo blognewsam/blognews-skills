@@ -1,0 +1,23 @@
+# What can be checked from this repository alone: the manifests, every skill's frontmatter, names, sizes and links, and
+# that each tool and field a skill names is in tools.txt or fields.txt (scripts/check.mjs). The check against the
+# site's code (`--app ../app`) and the eval cases are run on a person's machine: AGENTS.md says how.
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - run: node scripts/check.mjs
