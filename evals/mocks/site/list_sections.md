@@ -1,0 +1,1 @@
+{"sections":[{"id":1,"slug":"politics","name_hy":"Քաղաքականություն","name_ru":"Политика"},{"id":2,"slug":"economy","name_hy":"Տնտեսություն","name_ru":"Экономика"},{"id":3,"slug":"society","name_hy":"Հասարակություն","name_ru":"Общество"},{"id":4,"slug":"culture","name_hy":"Շոու-բիզնես","name_ru":"Шоу-бизнес"},{"id":7,"slug":"thoughts","name_hy":"Մտքեր","name_ru":"Мысли"}]}

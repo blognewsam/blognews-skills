@@ -1,0 +1,3435 @@
+{
+ "tools": [
+  {
+   "name": "whoami",
+   "title": "Who am I and what may I do",
+   "description": "Says whose connection this is, the person's role, and the connection's level: read (it changes nothing) or full (it may change what its person may in the panel). Also the time now and, for each of the two sites, how many posts are off the site, scheduled, and went on the site today. Call it first when you don't know the site yet.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "user": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "email": {
+        "type": "string"
+       },
+       "role": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "name",
+       "email",
+       "role"
+      ],
+      "additionalProperties": false
+     },
+     "connection": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "level": {
+        "type": "string",
+        "enum": [
+         "read",
+         "full"
+        ]
+       },
+       "may_change_things": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "name",
+       "level",
+       "may_change_things"
+      ],
+      "additionalProperties": false
+     },
+     "now": {
+      "type": "string"
+     },
+     "time_zone": {
+      "type": "string"
+     },
+     "sites": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "site": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "off_site": {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        },
+        "scheduled": {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        },
+        "today": {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        }
+       },
+       "required": [
+        "site",
+        "name",
+        "off_site",
+        "scheduled",
+        "today"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "user",
+     "connection",
+     "now",
+     "time_zone",
+     "sites"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "find_posts",
+   "title": "Find posts",
+   "description": "Lists posts, newest first, by any mix of: words (in the title, the author's name or a tag), site, kind, status, section, author, tag and days. Status is on_site, off_site (saved with the eye off), scheduled (goes on the site at its published_at) or trash; without one, everything outside the Trash. Kinds: press and blog take places on the home page, feed and blog_feed show in Լրահոս only, short is a short video, album a photo album. Each post comes with its id (for get_post), anons, section, author, tags, place in Օրվա գլխավորը and addresses. A list is cut at `limit`: pass `next_cursor` back as `cursor` for more.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "query": {
+      "description": "Words from the title, the author's name or a tag. At least 3 characters.",
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 100
+     },
+     "site": {
+      "description": "Which site (arm is the Armenian site, rus the Russian one). Both when left out.",
+      "type": "string",
+      "enum": [
+       "arm",
+       "rus"
+      ]
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "feed",
+       "blog_feed",
+       "press",
+       "blog",
+       "short",
+       "album"
+      ]
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "on_site",
+       "off_site",
+       "scheduled",
+       "trash"
+      ]
+     },
+     "section_id": {
+      "description": "A section's id, from list_sections.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+     },
+     "author_id": {
+      "description": "An author's id, from find_authors.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+     },
+     "tag": {
+      "description": "A tag's whole name, as find_tags gives it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+     },
+     "from": {
+      "description": "The first day (YYYY-MM-DD, Yerevan time) of published_at.",
+      "type": "string"
+     },
+     "to": {
+      "description": "The last day (YYYY-MM-DD, Yerevan time) of published_at.",
+      "type": "string"
+     },
+     "limit": {
+      "default": 20,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+     },
+     "cursor": {
+      "type": "string",
+      "maxLength": 60
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "posts": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        },
+        "site": {
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "on_site",
+          "off_site",
+          "scheduled",
+          "trash"
+         ]
+        },
+        "title": {
+         "type": "string"
+        },
+        "anons": {
+         "type": "string"
+        },
+        "published_at": {
+         "type": "string"
+        },
+        "deleted_at": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "section": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "author": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "tags": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "place": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "planned_place": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "off_home_page": {
+         "type": "boolean"
+        },
+        "has_video": {
+         "type": "boolean"
+        },
+        "views": {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        },
+        "url": {
+         "type": "string"
+        },
+        "edit_url": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "id",
+        "site",
+        "kind",
+        "status",
+        "title",
+        "anons",
+        "published_at",
+        "deleted_at",
+        "section",
+        "author",
+        "tags",
+        "place",
+        "planned_place",
+        "off_home_page",
+        "has_video",
+        "views",
+        "url",
+        "edit_url"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "next_cursor": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "posts",
+     "next_cursor"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "get_post",
+   "title": "Read one post",
+   "description": "The whole of one post by its id: title, anons, text (HTML, as the editor saved it), section, author, tags, photo, an album's photos, video and source links, who speaks, the Google title and text, its place in Օրվա գլխավորը, the same post on the other site, its last changes, and what \"Ready for the site?\" still asks for before it may go on the site. A post in the Trash is not read here: find it with find_posts.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647,
+      "description": "The post's id, from find_posts or the end of its address (/123/)."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "site": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "on_site",
+       "off_site",
+       "scheduled",
+       "trash"
+      ]
+     },
+     "title": {
+      "type": "string"
+     },
+     "anons": {
+      "type": "string"
+     },
+     "text_html": {
+      "type": "string"
+     },
+     "published_at": {
+      "type": "string"
+     },
+     "created_at": {
+      "type": "string"
+     },
+     "updated_at": {
+      "type": "string"
+     },
+     "added_by": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "section": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+         },
+         "name": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "id",
+         "name"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "author": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+         },
+         "name": {
+          "type": "string"
+         },
+         "kind": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "id",
+         "name",
+         "kind"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "photo_url": {
+      "type": "string"
+     },
+     "photo_alt": {
+      "type": "string"
+     },
+     "album_photos": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "url": {
+         "type": "string"
+        },
+        "caption": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "url",
+        "caption"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "video_url": {
+      "type": "string"
+     },
+     "source_url": {
+      "type": "string"
+     },
+     "speaker": {
+      "type": "string"
+     },
+     "speaker_side": {
+      "type": "string"
+     },
+     "google_title": {
+      "type": "string"
+     },
+     "google_text": {
+      "type": "string"
+     },
+     "place": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "planned_place": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "off_home_page": {
+      "type": "boolean"
+     },
+     "same_post_on_other_site": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+         },
+         "title": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "id",
+         "title"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "views": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "url": {
+      "type": "string"
+     },
+     "edit_url": {
+      "type": "string"
+     },
+     "ready_for_the_site": {
+      "type": "object",
+      "properties": {
+       "ready": {
+        "type": "boolean"
+       },
+       "missing": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "required": [
+       "ready",
+       "missing"
+      ],
+      "additionalProperties": false
+     },
+     "last_changes": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "at": {
+         "type": "string"
+        },
+        "who": {
+         "type": "string"
+        },
+        "what": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "at",
+        "who",
+        "what"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "id",
+     "site",
+     "kind",
+     "status",
+     "title",
+     "anons",
+     "text_html",
+     "published_at",
+     "created_at",
+     "updated_at",
+     "added_by",
+     "section",
+     "author",
+     "tags",
+     "photo_url",
+     "photo_alt",
+     "album_photos",
+     "video_url",
+     "source_url",
+     "speaker",
+     "speaker_side",
+     "google_title",
+     "google_text",
+     "place",
+     "planned_place",
+     "off_home_page",
+     "same_post_on_other_site",
+     "views",
+     "url",
+     "edit_url",
+     "ready_for_the_site",
+     "last_changes"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "get_home_page",
+   "title": "See a site's home page",
+   "description": "What one site's home page shows now, drawn from the same plan as the page itself: Օրվա գլխավորը (the big story and the three small places people set by hand; null is an empty place), then every block in the page's order with its posts (the tag tabs, the single stories, the blog stories, Բլոգոլորտ, Լրահոս, Shorts, Ֆոտոալբոմ, the most read lists), and the posts taken off the home page (\"Off home\"). Posts are named by id and title: get_post reads one.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "site": {
+      "type": "string",
+      "enum": [
+       "arm",
+       "rus"
+      ],
+      "description": "Which site (arm is the Armenian site, rus the Russian one)."
+     }
+    },
+    "required": [
+     "site"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "site": {
+      "type": "string"
+     },
+     "top_stories": {
+      "type": "object",
+      "properties": {
+       "big": {
+        "anyOf": [
+         {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+           },
+           "title": {
+            "type": "string"
+           },
+           "kind": {
+            "type": "string"
+           },
+           "published_at": {
+            "type": "string"
+           },
+           "author": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "section": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "views": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+           },
+           "has_video": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "title",
+           "kind",
+           "published_at",
+           "author",
+           "section",
+           "views",
+           "has_video"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "small": {
+        "type": "array",
+        "items": {
+         "anyOf": [
+          {
+           "type": "object",
+           "properties": {
+            "id": {
+             "type": "integer",
+             "minimum": -9007199254740991,
+             "maximum": 9007199254740991
+            },
+            "title": {
+             "type": "string"
+            },
+            "kind": {
+             "type": "string"
+            },
+            "published_at": {
+             "type": "string"
+            },
+            "author": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "section": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "views": {
+             "type": "integer",
+             "minimum": -9007199254740991,
+             "maximum": 9007199254740991
+            },
+            "has_video": {
+             "type": "boolean"
+            }
+           },
+           "required": [
+            "id",
+            "title",
+            "kind",
+            "published_at",
+            "author",
+            "section",
+            "views",
+            "has_video"
+           ],
+           "additionalProperties": false
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       }
+      },
+      "required": [
+       "big",
+       "small"
+      ],
+      "additionalProperties": false
+     },
+     "blocks": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "block": {
+         "type": "string"
+        },
+        "posts": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+           },
+           "title": {
+            "type": "string"
+           },
+           "kind": {
+            "type": "string"
+           },
+           "published_at": {
+            "type": "string"
+           },
+           "author": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "section": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "views": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+           },
+           "has_video": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "id",
+           "title",
+           "kind",
+           "published_at",
+           "author",
+           "section",
+           "views",
+           "has_video"
+          ],
+          "additionalProperties": false
+         }
+        }
+       },
+       "required": [
+        "block",
+        "posts"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "off_home_page": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        },
+        "title": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "id",
+        "title"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "site",
+     "top_stories",
+     "blocks",
+     "off_home_page"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "find_authors",
+   "title": "Find authors",
+   "description": "Authors by a part of their name or site: press sources (kind source, with their site's domain) and bloggers (kind blogger), with how many of their posts are on the site. Without words, the list by name. An author's id filters find_posts.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "query": {
+      "description": "A part of the name or of the source's site. At least 3 characters.",
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 100
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "source",
+       "blogger"
+      ]
+     },
+     "limit": {
+      "default": 20,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "authors": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        },
+        "name": {
+         "type": "string"
+        },
+        "name_ru": {
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "domain": {
+         "type": "string"
+        },
+        "in_menu": {
+         "type": "boolean"
+        },
+        "in_blogosphere": {
+         "type": "boolean"
+        },
+        "in_house": {
+         "type": "boolean"
+        },
+        "posts_on_site": {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        }
+       },
+       "required": [
+        "id",
+        "name",
+        "name_ru",
+        "kind",
+        "domain",
+        "in_menu",
+        "in_blogosphere",
+        "in_house",
+        "posts_on_site"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "authors"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "find_tags",
+   "title": "Find tags",
+   "description": "Tags by a part of their name (Armenian or Russian), with the words that add each tag to a post by themselves, whether it may show as a topic, and how many posts carry it. Without words, the most used. A tag's name filters find_posts.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "query": {
+      "description": "A part of the tag's name. At least 3 characters.",
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 100
+     },
+     "limit": {
+      "default": 20,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        },
+        "name": {
+         "type": "string"
+        },
+        "name_ru": {
+         "type": "string"
+        },
+        "slug": {
+         "type": "string"
+        },
+        "words": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "not_words": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "shown_as_topic": {
+         "type": "boolean"
+        },
+        "posts": {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        }
+       },
+       "required": [
+        "id",
+        "name",
+        "name_ru",
+        "slug",
+        "words",
+        "not_words",
+        "shown_as_topic",
+        "posts"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "tags"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "list_sections",
+   "title": "List the sections",
+   "description": "The site's sections (a handful), in the menu's order, with their Armenian and Russian names. A section's id filters find_posts.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "sections": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        },
+        "slug": {
+         "type": "string"
+        },
+        "name_hy": {
+         "type": "string"
+        },
+        "name_ru": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "id",
+        "slug",
+        "name_hy",
+        "name_ru"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "sections"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "find_media",
+   "title": "Find pictures in the library",
+   "description": "Pictures of Photos & videos, newest first: by words in the file's name or its description (alt), or by one of its tags. Each comes with its address, size in pixels, description, tags and folder. A list is cut at `limit`: pass `next_cursor` back as `cursor` for older ones.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "query": {
+      "description": "Words from the file's name or its description. At least 3 characters.",
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 100
+     },
+     "tag": {
+      "description": "One whole tag of the library.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+     },
+     "limit": {
+      "default": 20,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+     },
+     "cursor": {
+      "description": "The next_cursor of the answer before.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "pictures": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        },
+        "url": {
+         "type": "string"
+        },
+        "filename": {
+         "type": "string"
+        },
+        "type": {
+         "type": "string"
+        },
+        "bytes": {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        },
+        "width": {
+         "anyOf": [
+          {
+           "type": "integer",
+           "minimum": -9007199254740991,
+           "maximum": 9007199254740991
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "height": {
+         "anyOf": [
+          {
+           "type": "integer",
+           "minimum": -9007199254740991,
+           "maximum": 9007199254740991
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "description": {
+         "type": "string"
+        },
+        "tags": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "folder": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "uploaded_at": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "id",
+        "url",
+        "filename",
+        "type",
+        "bytes",
+        "width",
+        "height",
+        "description",
+        "tags",
+        "folder",
+        "uploaded_at"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "pictures",
+     "next_cursor"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "get_history",
+   "title": "Read the History",
+   "description": "Who did what and when, newest first: every change made in the panel, and what the site did by itself at a scheduled time (who: \"The site\"). Narrow it to one person (their name as the lines carry it), one post or one day. A line reads: who, what (\"published\", \"moved to the Trash\"), about (a post's title or the name of what changed). A list is cut at `limit`: pass `next_cursor` back as `cursor` for older lines.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "who": {
+      "description": "A person's whole name, as a line's `who` has it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "post_id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+     },
+     "day": {
+      "description": "One day (YYYY-MM-DD, Yerevan time).",
+      "type": "string"
+     },
+     "limit": {
+      "default": 30,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     },
+     "cursor": {
+      "type": "string",
+      "maxLength": 60
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "at": {
+         "type": "string"
+        },
+        "who": {
+         "type": "string"
+        },
+        "through": {
+         "type": "string"
+        },
+        "what": {
+         "type": "string"
+        },
+        "about": {
+         "type": "string"
+        },
+        "post_id": {
+         "anyOf": [
+          {
+           "type": "integer",
+           "minimum": -9007199254740991,
+           "maximum": 9007199254740991
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "required": [
+        "at",
+        "who",
+        "through",
+        "what",
+        "about",
+        "post_id"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "next_cursor": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "lines",
+     "next_cursor"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "read_help",
+   "title": "Read the panel's help",
+   "description": "The help the people of the panel read: what each screen and each page of the site does, and the rules (what a post needs before it may go on the site, what each kind and place is, who can do what). Without `topic` it lists the topics this connection's person may read; with one it gives that topic's text. Answer from it when the person asks how the site or the panel works, where something is, or why something is refused or not shown; if no topic says, tell them so. Read the topic of a screen before changing what that screen changes.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "topic": {
+      "description": "A topic's name from the list (ready-for-the-site, kinds-and-places, home-page…).",
+      "type": "string",
+      "pattern": "^[a-z0-9-]{1,60}$"
+     },
+     "language": {
+      "default": "en",
+      "description": "en, hy (Armenian) or ru (Russian): the language the person writes in, so that buttons and screens are called what their panel calls them. A topic's name is the same in every language.",
+      "type": "string",
+      "enum": [
+       "en",
+       "hy",
+       "ru"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "topics": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "about": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "name",
+        "title",
+        "about"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "topic": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "title": {
+          "type": "string"
+         },
+         "text": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "name",
+         "title",
+         "text"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "topics",
+     "topic"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "list_share_channels",
+   "title": "List the social channels, and where a post went",
+   "description": "The social channels posts are shared to (Telegram, Facebook, Instagram, X), each for one site, with what to know before posting there and whether it is ready. With `post_id`, also where that post was posted already (and its address there), what failed, and whether sharing is planned for when a scheduled post goes on the site. share_post takes the channels' ids.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "post_id": {
+      "description": "A post, to see where it went.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "channels": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        },
+        "name": {
+         "type": "string"
+        },
+        "platform": {
+         "type": "string"
+        },
+        "site": {
+         "type": "string"
+        },
+        "handle": {
+         "type": "string"
+        },
+        "note": {
+         "type": "string"
+        },
+        "ready": {
+         "type": "boolean"
+        },
+        "problem": {
+         "type": "string"
+        },
+        "posted": {
+         "type": "boolean"
+        },
+        "posted_url": {
+         "type": "string"
+        },
+        "last_problem": {
+         "type": "string"
+        },
+        "planned": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "id",
+        "name",
+        "platform",
+        "site",
+        "handle",
+        "note",
+        "ready",
+        "problem",
+        "posted",
+        "posted_url",
+        "last_problem",
+        "planned"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "post": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+         },
+         "title": {
+          "type": "string"
+         },
+         "site": {
+          "type": "string"
+         },
+         "on_site": {
+          "type": "boolean"
+         },
+         "scheduled": {
+          "type": "boolean"
+         },
+         "link": {
+          "type": "string"
+         },
+         "plan": {
+          "anyOf": [
+           {
+            "type": "string",
+            "enum": [
+             "waiting",
+             "due",
+             "held"
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "planned_text": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "id",
+         "title",
+         "site",
+         "on_site",
+         "scheduled",
+         "link",
+         "plan",
+         "planned_text"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "channels",
+     "post"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "get_digest_stories",
+   "title": "Get today's stories for the daily digest",
+   "description": "The day's main stories of one site, for the daily digest («Օրվա գլխավոր թեմաները» / «Главные темы дня»): the topics two or more posts are about, each told by its newest post, then the day's top posts, each with its anons, how many voices spoke on it, and the link to put in the digest. Write the digest from them in the site's language and post it with share_digest.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "site": {
+      "type": "string",
+      "enum": [
+       "arm",
+       "rus"
+      ],
+      "description": "Which site (arm is the Armenian site, rus the Russian one)."
+     }
+    },
+    "required": [
+     "site"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "site": {
+      "type": "string"
+     },
+     "today_url": {
+      "type": "string"
+     },
+     "stories": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "title": {
+         "type": "string"
+        },
+        "anons": {
+         "type": "string"
+        },
+        "voices": {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        },
+        "url": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "title",
+        "anons",
+        "voices",
+        "url"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "site",
+     "today_url",
+     "stories"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "find_pages",
+   "title": "List the static pages, or read one",
+   "description": "The site's static pages (About, Ad, and pages with a link of their own), each of one site. Without `id`, the list; with one, that page with its text as HTML.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "pages": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        },
+        "site": {
+         "type": "string"
+        },
+        "link": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "url": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "id",
+        "site",
+        "link",
+        "title",
+        "url"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+         },
+         "site": {
+          "type": "string"
+         },
+         "link": {
+          "type": "string"
+         },
+         "title": {
+          "type": "string"
+         },
+         "text_html": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "id",
+         "site",
+         "link",
+         "title",
+         "text_html"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "pages",
+     "page"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "list_ads",
+   "title": "List the ads",
+   "description": "Every banner, by its place on the site: which site it shows on (empty: both), its picture and link or the ad network's code, whether it is on, its dates, and its share. The paid banners that are on in one place share it: their shares add up to 100. A place's own banner (BlogNews's) shows only while no paid one is on, and takes no share. One in the place script is an ad network's code that runs on every page: it is added and changed in the panel only. hidden_places are the places taken off the site (set_ad_place): nothing shows there, whatever banners they have.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "hidden_places": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "ads": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        },
+        "place": {
+         "type": "string"
+        },
+        "place_name": {
+         "type": "string"
+        },
+        "site": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "image_url": {
+         "type": "string"
+        },
+        "link_url": {
+         "type": "string"
+        },
+        "code_html": {
+         "type": "string"
+        },
+        "on": {
+         "type": "boolean"
+        },
+        "own": {
+         "type": "boolean"
+        },
+        "share": {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        },
+        "from": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "to": {
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       },
+       "required": [
+        "id",
+        "place",
+        "place_name",
+        "site",
+        "title",
+        "image_url",
+        "link_url",
+        "code_html",
+        "on",
+        "own",
+        "share",
+        "from",
+        "to"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "hidden_places",
+     "ads"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "get_settings",
+   "title": "Read the site's settings",
+   "description": "The site's settings as the Settings and Social screens show them: the site's name and descriptions, contacts, the texts of some blocks, the networks' links and follower counts. Each has its key (for save_settings), what it is, and its value. The social channels posts are shared to are not settings here.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "settings": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "key": {
+         "type": "string"
+        },
+        "what": {
+         "type": "string"
+        },
+        "value": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "key",
+        "what",
+        "value"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "settings"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "save_post",
+   "title": "Write or change a post",
+   "description": "Saves a post as its form in the panel does. Without `id` it writes a new one (site, kind and title are needed); with `id` it changes that post, and every field left out stays as it is. A post is saved off the site unless on_site is true; with on_site true the \"Ready for the site?\" checks must pass (get_post says what is missing), and publish_at decides when: in the future it is scheduled, in the past it goes on the site now with that date, left out it goes on now. Tags whose words are in the text are added by themselves; a press post's author is found from its source link when none is given. The text replaces the saved one: there are no versions to go back to.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "id": {
+      "description": "The post to change. Leave out to write a new post.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+     },
+     "site": {
+      "description": "Which site (arm is the Armenian site, rus the Russian one). Needed for a new post.",
+      "type": "string",
+      "enum": [
+       "arm",
+       "rus"
+      ]
+     },
+     "kind": {
+      "description": "press and blog may take a place on the home page; feed (press) and blog_feed show in Լրահոս only; short is a short video (needs video_url); album is a photo album (needs album_photos). Needed for a new post.",
+      "type": "string",
+      "enum": [
+       "feed",
+       "blog_feed",
+       "press",
+       "blog",
+       "short",
+       "album"
+      ]
+     },
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+     },
+     "anons": {
+      "description": "The one or two sentences under the title.",
+      "type": "string",
+      "maxLength": 2000
+     },
+     "text_html": {
+      "description": "The text as HTML (p, h2, h3, blockquote, ul, ol, a, strong, em, img). It is cleaned as the editor's is.",
+      "type": "string",
+      "maxLength": 2000000
+     },
+     "section_id": {
+      "description": "From list_sections. null for none.",
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 2147483647
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "author_id": {
+      "description": "From find_authors: a press source or a blogger. null for none.",
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 2147483647
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "tags": {
+      "description": "The tags added by hand, by name: these replace them. A name that is no tag yet becomes one.",
+      "maxItems": 30,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 100
+      }
+     },
+     "photo_url": {
+      "description": "The cover: a picture of the library (find_media, add_picture). Empty for none.",
+      "type": "string",
+      "maxLength": 2000
+     },
+     "photo_alt": {
+      "type": "string",
+      "maxLength": 500
+     },
+     "album_photos": {
+      "description": "An album's pictures, in order: these replace them.",
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "url": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 2000
+        },
+        "caption": {
+         "default": "",
+         "type": "string",
+         "maxLength": 500
+        }
+       },
+       "required": [
+        "url"
+       ]
+      }
+     },
+     "video_url": {
+      "description": "A link to a video on YouTube, Vimeo, TikTok, Instagram, Facebook, VK or Telegram. A Short needs it; on a press or blog post it adds the video. Empty for none.",
+      "type": "string",
+      "maxLength": 2000
+     },
+     "source_url": {
+      "description": "The original's address (a press post needs it, unless the author is BlogNews itself).",
+      "type": "string",
+      "maxLength": 2000
+     },
+     "speaker": {
+      "description": "Who speaks, when the post is someone's words.",
+      "type": "string",
+      "maxLength": 200
+     },
+     "speaker_side": {
+      "type": "string",
+      "enum": [
+       "",
+       "power",
+       "opposition",
+       "experts",
+       "abroad",
+       "other"
+      ]
+     },
+     "google_title": {
+      "type": "string",
+      "maxLength": 300
+     },
+     "google_text": {
+      "type": "string",
+      "maxLength": 500
+     },
+     "on_site": {
+      "description": "The eye: true puts it on the site, false keeps or takes it off.",
+      "type": "boolean"
+     },
+     "publish_at": {
+      "description": "When it goes on the site, ISO 8601 with an offset (2026-12-31T09:00:00+04:00).",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+     },
+     "place": {
+      "description": "Its place in Օրվա գլխավորը: big, small, or normal for none. Press and blog posts only.",
+      "type": "string",
+      "enum": [
+       "normal",
+       "big",
+       "small"
+      ]
+     },
+     "same_post_on_other_site": {
+      "description": "The id of the same post on the other site: links the two. null unlinks.",
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 2147483647
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "what_happened": {
+      "type": "string"
+     },
+     "site": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "on_site",
+       "off_site",
+       "scheduled",
+       "trash"
+      ]
+     },
+     "title": {
+      "type": "string"
+     },
+     "published_at": {
+      "type": "string"
+     },
+     "place": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "planned_place": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "url": {
+      "type": "string"
+     },
+     "edit_url": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "what_happened",
+     "site",
+     "kind",
+     "status",
+     "title",
+     "published_at",
+     "place",
+     "planned_place",
+     "url",
+     "edit_url"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "set_post_on_site",
+   "title": "Put a post on the site or take it off",
+   "description": "The eye of the posts list. on: true puts a saved post on the site now, if \"Ready for the site?\" asks for nothing more (else it says what is missing: save_post fills it in). on: false takes it off the site: it leaves its place in Օրվա գլխավորը, and what was planned for it (a place, sharing) is cancelled. The post itself is kept either way.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+     },
+     "on": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id",
+     "on"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "on_site": {
+      "type": "boolean"
+     },
+     "place_it_had": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "on_site",
+     "place_it_had"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "set_home_place",
+   "title": "Give a post a place in Օրվա գլխավորը, or take it away",
+   "description": "Օրվա գլխավորը is the top of a site's home page: one big story and three small ones, set by hand. big makes the post the big story (the one before becomes a normal post); small gives it the first free small place (when all three are taken, the one set longest ago leaves); none takes its place away. Only a press or blog post that is on the site, with a photo (a press post also with an anons), can take a place. get_home_page shows the places.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "post_id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+     },
+     "place": {
+      "type": "string",
+      "enum": [
+       "big",
+       "small",
+       "none"
+      ]
+     }
+    },
+    "required": [
+     "post_id",
+     "place"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "post_id": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "site": {
+      "type": "string"
+     },
+     "place": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "changed": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "post_id",
+     "site",
+     "place",
+     "changed"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "move_posts_to_trash",
+   "title": "Move posts to the Trash",
+   "description": "Moves posts to the Trash: they leave the site and Օրվա գլխավորը at once, and stay in the Trash 30 days before they are deleted for good. restore_posts brings them back within that time. Nothing here deletes a post for good.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "ids": {
+      "minItems": 1,
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483647
+      },
+      "description": "The posts' ids, 50 at most."
+     }
+    },
+    "required": [
+     "ids"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "moved": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      }
+     },
+     "days_in_trash": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    },
+    "required": [
+     "moved",
+     "days_in_trash"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "restore_posts",
+   "title": "Bring posts back from the Trash",
+   "description": "Brings posts back from the Trash, off the site: set_post_on_site or save_post puts one on again. A place or sharing that was planned for them is forgotten.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "ids": {
+      "minItems": 1,
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483647
+      },
+      "description": "The posts' ids, 50 at most (find_posts with status trash lists them)."
+     }
+    },
+    "required": [
+     "ids"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "restored": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     }
+    },
+    "required": [
+     "restored"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "add_picture",
+   "title": "Add a picture to the library from an address",
+   "description": "Fetches a picture from a public https address and keeps it in Photos & videos (JPEG, PNG, WebP, AVIF or GIF, up to 4 MB). The answer has its address in the library: give that to save_post as photo_url or in album_photos. Say what the picture shows in `description` (its alt text). Add only pictures the site may use.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "url": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 2000,
+      "description": "The picture's own address, https://…"
+     },
+     "description": {
+      "description": "What the picture shows (its alt text).",
+      "type": "string",
+      "maxLength": 500
+     }
+    },
+    "required": [
+     "url"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "url": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     },
+     "bytes": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "width": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "height": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "url",
+     "type",
+     "bytes",
+     "width",
+     "height"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "share_post",
+   "title": "Share a post to social channels",
+   "description": "Posts your text about a post to the chosen channels, each with the post's short link (the platform fits the text to its own limit). A post that is on the site is posted now: it is public at once and can't be taken back from here. A scheduled post is planned instead: the text goes out by itself when the post goes on the site (planning again replaces the plan). A channel the post is on already is skipped unless `again` is true. Write the text in the post's language; list_share_channels has the channels and their notes.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "post_id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+     },
+     "channel_ids": {
+      "minItems": 1,
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483647
+      },
+      "description": "From list_share_channels: usually the channels of the post's own site."
+     },
+     "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 5000,
+      "description": "What to post. The link is added by the site."
+     },
+     "again": {
+      "default": false,
+      "description": "Post also to channels the post is on already.",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "post_id",
+     "channel_ids",
+     "text"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "planned": {
+      "type": "boolean"
+     },
+     "message": {
+      "type": "string"
+     },
+     "results": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "channel_id": {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        },
+        "ok": {
+         "type": "boolean"
+        },
+        "url": {
+         "type": "string"
+        },
+        "problem": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "channel_id",
+        "ok",
+        "url",
+        "problem"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "planned",
+     "message",
+     "results"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "cancel_planned_share",
+   "title": "Cancel a post's planned sharing",
+   "description": "Forgets the sharing planned for a scheduled post: nothing will be posted when it goes on the site. list_share_channels with the post says whether anything is planned.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "post_id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+     }
+    },
+    "required": [
+     "post_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "cancelled": {
+      "type": "boolean"
+     },
+     "message": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "cancelled",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "share_digest",
+   "title": "Post the daily digest",
+   "description": "Posts the daily digest to the Telegram channel of one site, with the link to the site's page of the day under it. It is public at once and can't be taken back from here. The text may carry the stories' links (get_digest_stories) and must fit one Telegram message with that link (4,096 characters).",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "site": {
+      "type": "string",
+      "enum": [
+       "arm",
+       "rus"
+      ],
+      "description": "Which site (arm is the Armenian site, rus the Russian one)."
+     },
+     "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 10000
+     }
+    },
+    "required": [
+     "site",
+     "text"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "message": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "save_tag",
+   "title": "Add or change a tag",
+   "description": "Adds a tag, or changes one by its id (find_tags). `words` are what adds the tag to a post by itself when one of them is in its title or text, as it is or with an ordinary ending (a star at the end of a word, «Սահմանադր*», takes every word that starts so; a tag saved without words gets its own name); `not_words` keep it away. A tag saved under the name of another tag is joined into that one, with its posts.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "id": {
+      "description": "The tag to change. Leave out to add one.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+     },
+     "name": {
+      "description": "Needed for a new tag. No commas.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+     },
+     "name_ru": {
+      "description": "Its name on the Russian site.",
+      "type": "string",
+      "maxLength": 100
+     },
+     "words": {
+      "description": "These replace the tag's words.",
+      "maxItems": 200,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 100
+      }
+     },
+     "not_words": {
+      "maxItems": 200,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 100
+      }
+     },
+     "shown_as_topic": {
+      "description": "false: never show it as a topic.",
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "message": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "delete_tag",
+   "title": "Delete a tag",
+   "description": "Deletes a tag: it comes off every post that carries it, and can't be brought back (a new tag of the same name starts without posts). To merge two tags instead, save one under the other's name with save_tag.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "message": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "save_section",
+   "title": "Add or change a section",
+   "description": "Adds a section, or changes one by its id (list_sections): its Armenian and Russian names, its link (made from the Armenian name when left empty) and its order in the menu. Deleting a section is done in the panel, which asks where its posts go.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "id": {
+      "description": "The section to change. Leave out to add one.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+     },
+     "name_hy": {
+      "description": "Needed for a new section.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+     },
+     "name_ru": {
+      "type": "string",
+      "maxLength": 100
+     },
+     "link": {
+      "description": "The last part of its address, Latin letters.",
+      "type": "string",
+      "maxLength": 200
+     },
+     "order": {
+      "type": "integer",
+      "minimum": -1000,
+      "maximum": 1000
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "message": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "save_author",
+   "title": "Add or change an author",
+   "description": "Adds an author, or changes one by its id (find_authors): a press source (kind source, with the site its posts come from, by which a new press post finds it) or a blogger (kind blogger, who may be shown in the site's menu). A changed name shows on all the author's posts at once.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "id": {
+      "description": "The author to change. Leave out to add one.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+     },
+     "kind": {
+      "description": "Needed for a new author.",
+      "type": "string",
+      "enum": [
+       "source",
+       "blogger"
+      ]
+     },
+     "name": {
+      "description": "Needed for a new author.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "name_ru": {
+      "type": "string",
+      "maxLength": 200
+     },
+     "site": {
+      "description": "A source's site: tert.am, or its whole address.",
+      "type": "string",
+      "maxLength": 300
+     },
+     "photo_url": {
+      "description": "A picture of the library (find_media, add_picture).",
+      "type": "string",
+      "maxLength": 2000
+     },
+     "medals": {
+      "description": "g gold, s silver, b bronze, l laurel.",
+      "maxItems": 4,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "g",
+        "s",
+        "b",
+        "l"
+       ]
+      }
+     },
+     "in_menu": {
+      "description": "A blogger shown in the site's menu under «Բլոգերներ».",
+      "type": "boolean"
+     },
+     "in_blogosphere": {
+      "description": "A blogger shown in the home page's Բլոգոլորտ: once some are, it shows only them.",
+      "type": "boolean"
+     },
+     "in_house": {
+      "description": "A source that is BlogNews itself: its press posts need no source link.",
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "message": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "delete_author",
+   "title": "Delete an author",
+   "description": "Deletes an author: it leaves the lists and the pickers, and a blogger leaves the menu. Its posts stay and keep showing the name.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "message": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "save_page",
+   "title": "Add or change a static page",
+   "description": "Adds a static page to one site, or changes one by its id (find_pages). The text is HTML, cleaned as a post's is, and replaces the saved text: there are no versions to go back to. A new page's address is its site and its link (made from the title when left empty); the site's own addresses are refused.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "id": {
+      "description": "The page to change. Leave out to add one.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+     },
+     "site": {
+      "description": "Which site (arm is the Armenian site, rus the Russian one). Needed for a new page.",
+      "type": "string",
+      "enum": [
+       "arm",
+       "rus"
+      ]
+     },
+     "title": {
+      "description": "Needed for a new page.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+     },
+     "link": {
+      "description": "The last part of its address, Latin letters.",
+      "type": "string",
+      "maxLength": 200
+     },
+     "text_html": {
+      "type": "string",
+      "maxLength": 2000000
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "message": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "delete_page",
+   "title": "Delete a static page",
+   "description": "Deletes a static page for good: its address stops answering, and its text can't be brought back from here.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "message": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "save_ad",
+   "title": "Add or change an ad",
+   "description": "Adds a banner to a place, or changes one by its id (list_ads). It needs a picture (with a link) or the ad network's code; the sponsored line (place native) needs a title, which is the headline shown. After the save the paid banners that are on in the place must add up to 100, or nothing is saved: give the others' new shares in other_shares. Places: top: ① Top band; wide: ④ Middle band; rail: ② Rail; rail_tall: ⑤ Rail tall; article: ⑥ In the post; mobile_sticky: ⑨ Phone sticky; native: ③ Sponsored line «Գովազդային նյութ».",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "id": {
+      "description": "The banner to change. Leave out to add one.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+     },
+     "place": {
+      "description": "Needed for a new banner.",
+      "type": "string",
+      "enum": [
+       "top",
+       "wide",
+       "rail",
+       "rail_tall",
+       "article",
+       "mobile_sticky",
+       "native"
+      ]
+     },
+     "site": {
+      "description": "arm or rus; empty for both sites.",
+      "type": "string",
+      "enum": [
+       "",
+       "arm",
+       "rus"
+      ]
+     },
+     "title": {
+      "type": "string",
+      "maxLength": 200
+     },
+     "image_url": {
+      "description": "A picture of the library (find_media, add_picture).",
+      "type": "string",
+      "maxLength": 2000
+     },
+     "link_url": {
+      "description": "Where a click leads.",
+      "type": "string",
+      "maxLength": 2000
+     },
+     "code_html": {
+      "description": "An ad network's code, instead of a picture.",
+      "type": "string",
+      "maxLength": 50000
+     },
+     "on": {
+      "type": "boolean"
+     },
+     "own": {
+      "description": "BlogNews's own banner of the place: shown while no paid one is on.",
+      "type": "boolean"
+     },
+     "share": {
+      "description": "Its part of the place, in percent.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     },
+     "from": {
+      "description": "Its first day, YYYY-MM-DD; null for no first day.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "to": {
+      "description": "Its last day; null for no last day.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "other_shares": {
+      "description": "The new shares of the place's other paid banners, so that all add up to 100.",
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 2147483647
+        },
+        "share": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 100
+        }
+       },
+       "required": [
+        "id",
+        "share"
+       ]
+      }
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "message": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "delete_ad",
+   "title": "Delete an ad",
+   "description": "Deletes a banner for good. One that is on and shares its place with other paid banners is refused: switch it off first with save_ad, giving its share to the others in other_shares.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "message": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "set_ad_place",
+   "title": "Hide an ad place or show it again",
+   "description": "Takes one of the ad places off both sites, or puts it back. While it is hidden nothing shows there: no banner, paid or BlogNews's own, and no empty box offering the place. Its banners keep their shares and dates. list_ads names the hidden places. Places: top: ① Top band; wide: ④ Middle band; rail: ② Rail; rail_tall: ⑤ Rail tall; article: ⑥ In the post; mobile_sticky: ⑨ Phone sticky; native: ③ Sponsored line «Գովազդային նյութ».",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "place": {
+      "type": "string",
+      "enum": [
+       "top",
+       "wide",
+       "rail",
+       "rail_tall",
+       "article",
+       "mobile_sticky",
+       "native"
+      ]
+     },
+     "shown": {
+      "type": "boolean",
+      "description": "false hides the place, true shows it again."
+     }
+    },
+    "required": [
+     "place",
+     "shown"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "message": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "save_settings",
+   "title": "Change the site's settings",
+   "description": "Changes settings by their keys (get_settings has them); the ones left out stay as they are. A value replaces the saved one and shows on the site at once. The answer names what changed.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "values": {
+      "minItems": 1,
+      "maxItems": 29,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "key": {
+         "type": "string",
+         "enum": [
+          "site_title",
+          "site_description",
+          "site_description_ru",
+          "copyright",
+          "copyright_ru",
+          "credit_label",
+          "credit_label_ru",
+          "credit_name",
+          "credit_url",
+          "contact_email",
+          "contact_phone",
+          "contact_phone_ru",
+          "contact_address",
+          "contact_address_ru",
+          "tip_line",
+          "tip_line_ru",
+          "weather_tag",
+          "social_facebook",
+          "followers_facebook",
+          "social_telegram",
+          "followers_telegram",
+          "social_instagram",
+          "followers_instagram",
+          "social_tiktok",
+          "followers_tiktok",
+          "social_youtube",
+          "followers_youtube",
+          "social_twitter",
+          "followers_twitter"
+         ]
+        },
+        "value": {
+         "type": "string",
+         "maxLength": 5000
+        }
+       },
+       "required": [
+        "key",
+        "value"
+       ]
+      }
+     }
+    },
+    "required": [
+     "values"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "changed": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "changed"
+    ],
+    "additionalProperties": false
+   }
+  }
+ ]
+}

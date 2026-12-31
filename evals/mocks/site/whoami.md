@@ -1,0 +1,1 @@
+{"user":{"name":"Editor","email":"editor@example.com","role":"owner"},"connection":{"name":"Claude","level":"full","may_change_things":true},"now":"2026-12-31T08:05:00.000Z","time_zone":"Asia/Yerevan","sites":[{"site":"arm","name":"Armenian site","off_site":3,"scheduled":4,"today":12},{"site":"rus","name":"Russian site","off_site":1,"scheduled":6,"today":9}]}
