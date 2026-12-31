@@ -1,0 +1,28 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "blognews",
+  "version": "0.1.0",
+  "description": "Teaches an AI app the BlogNews newsroom's work: writing and publishing a post, sharing it, the daily digest, the home page, and keeping tags, authors and ads tidy, through the site's own connection.",
+  "author": { "name": "BlogNews.am", "url": "https://www.blognews.am" },
+  "homepage": "https://github.com/blognewsam/blognews-skills",
+  "repository": "https://github.com/blognewsam/blognews-skills",
+  "license": "MIT",
+  "keywords": ["news", "newsroom", "publishing", "blognews"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "BlogNews",
+        "shortDescription": "The BlogNews newsroom's work, done well",
+        "longDescription": "Teaches an AI app the BlogNews newsroom's work: writing and publishing a post, sharing it, the daily digest, the home page, and keeping tags, authors and ads tidy, through the site's own connection.",
+        "developerName": "BlogNews.am",
+        "category": "Productivity",
+        "capabilities": ["Read", "Write"],
+        "websiteURL": "https://www.blognews.am",
+        "defaultPrompt": [
+          "Make a post from this link and show it to me before it goes on the site.",
+          "What is on the Armenian site's home page now?"
+        ]
+      }
+    }
+  }
+}

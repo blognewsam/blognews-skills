@@ -1,0 +1,12 @@
+{
+  "name": "blognews",
+  "interface": { "displayName": "BlogNews" },
+  "plugins": [
+    {
+      "name": "blognews",
+      "source": { "source": "local", "path": "./" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}

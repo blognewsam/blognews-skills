@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "blognews": {
+      "type": "http",
+      "url": "https://www.blognews.am/api/mcp/"
+    }
+  }
+}

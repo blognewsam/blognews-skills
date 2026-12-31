@@ -1,0 +1,13 @@
+{
+  "name": "blognews",
+  "owner": { "name": "BlogNews.am", "url": "https://www.blognews.am" },
+  "metadata": { "description": "The BlogNews newsroom's skills for AI apps" },
+  "plugins": [
+    {
+      "name": "blognews",
+      "source": "./",
+      "description": "Teaches an AI app the BlogNews newsroom's work: writing and publishing a post, sharing it, the daily digest, the home page, and keeping tags, authors and ads tidy, through the site's own connection.",
+      "category": "productivity"
+    }
+  ]
+}
